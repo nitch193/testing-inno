@@ -32,34 +32,75 @@ public class Worker : BackgroundService
 
             if (!string.IsNullOrEmpty(appPath) && File.Exists(appPath))
             {
+                Process? targetProcess = null;
+
                 var processes = Process.GetProcessesByName("SimpleWinUI");
-                if (processes.Length == 0)
+                if (processes.Length > 0)
+                {
+                    targetProcess = processes[0];
+                    _logger.LogInformation("Attached to existing SimpleWinUI process (PID: {pid}).", targetProcess.Id);
+                }
+                else
                 {
                     _logger.LogWarning("SimpleWinUI is not running. Starting from Service...");
                     try
                     {
-                        bool success = ProcessExtensions.StartProcessAsCurrentUser(appPath);
+                        bool success = ProcessExtensions.StartProcessAsCurrentUser(appPath, out int pid);
                         if (success)
                         {
-                            _logger.LogInformation("Successfully started SimpleWinUI.");
+                            _logger.LogInformation("Successfully started SimpleWinUI (PID: {pid}).", pid);
+                            try
+                            {
+                                targetProcess = Process.GetProcessById(pid);
+                            }
+                            catch (ArgumentException)
+                            {
+                                _logger.LogWarning("Process exited immediately after starting.");
+                            }
                         }
                         else
                         {
                             _logger.LogError("Failed to start SimpleWinUI using CreateProcessAsUser.");
+                            await Task.Delay(5000, stoppingToken); // Delay before retry to avoid tight loop on failure
                         }
                     }
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "Error occurred attempting to start process.");
+                        await Task.Delay(5000, stoppingToken); // Delay before retry 
+                    }
+                }
+
+                if (targetProcess != null)
+                {
+                    try
+                    {
+                        targetProcess.EnableRaisingEvents = true; // Required for WaitForExitAsync
+                        _logger.LogInformation("Awaiting exit of SimpleWinUI (PID: {pid})...", targetProcess.Id);
+                        
+                        await targetProcess.WaitForExitAsync(stoppingToken);
+                        
+                        _logger.LogWarning("SimpleWinUI process has exited. Watchdog will restart it.");
+                        
+                        // Wait a short moment before immediately restarting (prevents rapid crash-loop spam)
+                        await Task.Delay(1000, stoppingToken); 
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        _logger.LogError(ex, "Error while waiting for process to exit.");
+                        await Task.Delay(5000, stoppingToken);
+                    }
+                    finally
+                    {
+                        targetProcess.Dispose();
                     }
                 }
             }
             else
             {
                 _logger.LogWarning("Cannot find SimpleWinUI.exe at path: {path}", appPath);
+                await Task.Delay(5000, stoppingToken); // Polling delay if file is completely missing
             }
-
-            await Task.Delay(5000, stoppingToken);
         }
     }
 }

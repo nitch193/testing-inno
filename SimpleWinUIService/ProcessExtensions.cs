@@ -102,8 +102,9 @@ public static class ProcessExtensions
     private const uint MAXIMUM_ALLOWED = 0x2000000;
     private const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
 
-    public static bool StartProcessAsCurrentUser(string appPath)
+    public static bool StartProcessAsCurrentUser(string appPath, out int processId)
     {
+        processId = 0;
         IntPtr hUserTokenDuplicate = IntPtr.Zero;
         IntPtr hPToken = IntPtr.Zero;
         IntPtr pEnv = IntPtr.Zero;
@@ -158,6 +159,7 @@ public static class ProcessExtensions
 
             if (result)
             {
+                processId = pi.dwProcessId;
                 CloseHandle(pi.hProcess);
                 CloseHandle(pi.hThread);
             }

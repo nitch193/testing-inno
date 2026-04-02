@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("SimpleWinUIService")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+43524f45f7e557c14162eabb983b0445002997bf")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f4edf43e37ab480d0d269bf5a83112ef47830806")]
 [assembly: System.Reflection.AssemblyProductAttribute("SimpleWinUIService")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SimpleWinUIService")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
